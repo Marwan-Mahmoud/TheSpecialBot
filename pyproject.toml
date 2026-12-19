@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thespecialbot"
+version = "0.1.0"
+description = "A football assistant combining hybrid RAG, read-only SQL, and web search."
+readme = "README.md"
+license = "CC0-1.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dynamic = []
+dependencies = [
+    "langchain",
+    "langchain-classic",
+    "langchain-openai",
+    "langchain-community",
+    "langchain-huggingface",
+    "langchain-chroma",
+    "langchain-tavily",
+    "langgraph",
+    "langsmith",
+    "gradio",
+    "pandas",
+    "numpy",
+    "sqlalchemy",
+    "sqlglot",
+    "chromadb",
+    "sentence-transformers",
+    "rank-bm25",
+    "torch",
+    "tqdm",
+    "python-dotenv",
+    "kaggle",
+    "huggingface-hub",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "jupyterlab",
+    "ipykernel",
+    "nbformat",
+    "matplotlib",
+    "seaborn",
+    "ruff",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"thespecialbot.ui" = ["assets/*.svg"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

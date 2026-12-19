@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Football assistant">
+  <circle cx="32" cy="32" r="30" fill="#ffffff" stroke="#15803d" stroke-width="2.5"/>
+  <polygon points="32,18 40,24 37,34 27,34 24,24" fill="#15803d"/>
+  <path d="M32 18V7.5M40 24l10.5-3.4M37 34l6 10.2M27 34l-6 10.2M24 24L13.5 20.6"
+        fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="32" cy="6.5" r="2.5" fill="#16a34a"/>
+  <circle cx="51.5" cy="20.5" r="2.5" fill="#16a34a"/>
+  <circle cx="43.5" cy="45.5" r="2.5" fill="#16a34a"/>
+  <circle cx="20.5" cy="45.5" r="2.5" fill="#16a34a"/>
+  <circle cx="12.5" cy="20.5" r="2.5" fill="#16a34a"/>
+</svg>

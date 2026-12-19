@@ -1,0 +1,10 @@
+-r requirements.txt
+
+# Notebook exploration and development tools.
+pytest
+jupyterlab
+ipykernel
+nbformat
+matplotlib
+seaborn
+ruff

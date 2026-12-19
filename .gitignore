@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments and secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kaggle.json
+
+# Downloaded source data and generated artifacts
+/data/datasets/*
+!/data/datasets/.gitkeep
+/data/working/*
+!/data/working/.gitkeep
+*.sqlite
+*.sqlite3
+*.db
+chroma_db/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Logs and local editor files
+*.log
+.DS_Store
+.vscode/
+.idea/
