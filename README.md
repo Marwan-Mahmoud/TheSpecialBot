@@ -69,7 +69,7 @@ The embedding and cross-encoder models are downloaded from Hugging Face the firs
 allow sufficient disk space and network access.
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/Marwan-Mahmoud/TheSpecialBot.git
 cd TheSpecialBot
 python -m venv .venv
 
