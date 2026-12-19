@@ -1,27 +1,24 @@
 # TheSpecialBot
 
 TheSpecialBot is a football-focused conversational assistant that combines a curated
-football knowledge base (hybrid RAG), a structured SQLite database, and Tavily web
-search. A LangChain/LangGraph agent chooses which source or combination of sources is
-appropriate for each question.
+football knowledge base (hybrid RAG), a structured SQLite database, and Tavily web search.
+A LangChain/LangGraph agent dynamically chooses the appropriate source—or combination of sources—to answer each question.
 
 
 <div>
   <img src="./screenshots/TheSpecialBot UI.png" alt="TheSpecialBot UI" width="48%" />
-  <img src="./screenshots/TheSpecialBot QA.png" alt="TheSpecialBot QA" width="48%" />
+  <img src="./screenshots/TheSpecialBot QA.png" alt="TheSpecialBot answering a football question" width="48%" />
 </div>
 
 
 ## Features
 
-- Football entity and match documents for competitions, clubs, national teams, players,
-  coaches, seasons, trophies, and games.
-- Specialized BM25 retrievers combined with a persisted Chroma vector store.
-- Optional cross-encoder reranking; disabling it uses the original TopK compressor.
+- Football documents covering competitions, clubs, national teams, players, coaches, seasons, trophies, and games.
+- Hybrid retrieval combining specialized BM25 retrievers with a persisted Chroma vector store.
+- Optional cross-encoder reranking. When disabled, a TopK compressor selects the final documents.
 - Read-only SQLite tools for table discovery, schema inspection, and guarded SELECT
   queries, including SQLGlot validation, execution timeout, row/column/cell limits.
-- OpenRouter-compatible `ChatOpenAI` model configuration, Tavily search, and optional
-  LangSmith tracing.
+- OpenRouter-compatible `ChatOpenAI` model configuration, Tavily search, and optional LangSmith tracing.
 - LangGraph `InMemorySaver` conversation checkpoints, isolated by Gradio session.
 - Separate, reproducible source-data preparation.
 - Notebooks for raw data exploration, processed data analysis, and document inspection.
@@ -35,13 +32,13 @@ scripts/
   prepare_data.py                 Preprocess + documents + SQLite + Chroma
 src/thespecialbot/
   config.py                       Environment configuration and defaults
-  application.py                  One-time runtime construction
+  application.py                  Runtime application construction
   agent.py / llm.py               Agent and OpenRouter chat model
   memory.py / observability.py    Session checkpoints and optional tracing
   data/                           Downloading, loading, preprocessing
   documents/                      Document generators and JSONL serialization
   retrieval/                      BM25, BGE, Chroma, ensemble, compression
-  database/                       DB build and read-only connections
+  database/                       Database building and read-only connections
   tools/                          RAG, SQL, Tavily tools
   ui/                             Gradio interface
 data/
@@ -49,6 +46,7 @@ data/
   working/                        Prepared artifacts (not tracked)
 notebooks/                        Exploration and document examples
 assets/                           Assets used in Gradio UI
+screenshots/                      README screenshots
 ```
 
 ### Preparation and runtime are separate
@@ -57,7 +55,7 @@ assets/                           Assets used in Gradio UI
 generate JSONL documents, create SQLite tables/indexes, and build Chroma. These steps
 are explicit commands and do not run when the app starts.
 
-**Runtime workflow:** validate/load the prepared JSONL documents, reconstruct BM25
+**Runtime workflow:** validate and load the prepared JSONL documents, reconstruct BM25
 retrievers in memory, load the persisted Chroma collection, open SQLite in read-only
 mode, and create the LLM/tools/agent once before launching Gradio. The runtime never
 re-downloads raw Kaggle/ManagerHistory data and never regenerates documents or rebuilds
@@ -65,8 +63,9 @@ SQLite/Chroma.
 
 ## Local installation
 
-Python 3.10 or newer is required by the project configuration. The embedding and
-cross-encoder models are downloaded from Hugging Face the first time they are needed;
+Python 3.10 or newer is required by the project configuration.
+
+The embedding and cross-encoder models are downloaded from Hugging Face the first time they are needed;
 allow sufficient disk space and network access.
 
 ```bash
@@ -82,12 +81,20 @@ python -m venv .venv
 
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-cp .env.example .env  # On Windows, copy .env.example .env
 ```
 
-Edit `.env` and supply your own `LLM_API_KEY` and `TAVILY_API_KEY`. The default LLM
-configuration uses OpenRouter and the notebook's model identifier. LangSmith is
-optional and disabled by default.
+Create your environment file:
+```bash
+# macOS / Linux
+cp .env.example .env
+
+# Windows
+copy .env.example .env
+```
+
+Edit `.env` and supply your own `LLM_API_KEY` and `TAVILY_API_KEY`.
+The default LLM configuration uses OpenRouter.
+LangSmith is optional and disabled by default.
 
 You can also install the base runtime dependencies with `pip install -r requirements.txt`
 and then install the local package with `pip install -e .`.
@@ -112,8 +119,8 @@ and then install the local package with `pip install -e .`.
 | `SQL_MAX_CELL_LENGTH` | `500` characters. |
 | `TOOL_CALL_LIMIT` | `20` total tool calls per agent run. |
 | `RECURSION_LIMIT` | `40` LangGraph recursion steps. |
-| `SUMMARIZATION_TRIGGER_MESSAGES` | `20` Number of messages that triggers conversation summarization. |
-| `SUMMARIZATION_KEEP_MESSAGES` | `6` Number of recent messages retained after summarization. |
+| `SUMMARIZATION_TRIGGER_MESSAGES` | `20`; Number of messages that triggers conversation summarization. |
+| `SUMMARIZATION_KEEP_MESSAGES` | `6`; Number of recent messages retained after summarization. |
 | `PREPARED_ARTIFACTS_REPO_ID` | Optional Hugging Face **Dataset** repo containing prepared artifacts. |
 | `HF_TOKEN` | Optional token for a private prepared-artifacts repo. |
 
@@ -122,7 +129,7 @@ Enable it only when this logging is appropriate for the data being processed.
 
 ## Data acquisition
 
-### Kaggle authentication
+### Kaggle
 
 The download script invokes the official Kaggle CLI.
 
@@ -139,7 +146,7 @@ data/datasets/
 ├── player-scores/       # davidcariboo/player-scores
 ├── more-football-data/  # marwanmahmoud42/more-football-data
 └── managerhistory/
-    └── snapshot.json   # https://managerhistory.com/data/snapshot.json
+    └── snapshot.json    # https://managerhistory.com/data/snapshot.json
 ```
 
 Existing complete datasets are skipped. Use `python scripts/download_data.py --force`
@@ -148,7 +155,7 @@ the notebook and reports missing files before preprocessing starts.
 
 ### Explore and prepare the data
 
-Run the notebooks from the repository root after downloading the raw data:
+After downloading the raw data, you can explore it using the notebooks:
 
 - `notebooks/01_explore_raw_data.ipynb`
 - `notebooks/02_explore_processed_data.ipynb`
@@ -225,8 +232,8 @@ coverage limitations when relevant.
 - BM25 indexes are reconstructed in memory from JSONL documents at each application
   startup; only Chroma is persisted.
 - Conversation memory is in-process only and is not shared across restarts or replicas.
-- The project does not normalize every club/player alias or fill every historical data
-  gap; it preserves the source notebook's data model and transformations.
+- The project does not normalize every club/player alias or fill every historical data gap.
+- Retrieval quality and answer completeness depend on the coverage and consistency of the underlying datasets.
 
 ## License
 
