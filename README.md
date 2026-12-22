@@ -13,7 +13,7 @@ A LangChain/LangGraph agent dynamically chooses the appropriate source—or comb
 
 ## Features
 
-- Football documents covering competitions, clubs, national teams, players, coaches, seasons, trophies, and games.
+- Over 150,000 football documents covering competitions, clubs, national teams, players, coaches, seasons, trophies, and games.
 - Hybrid retrieval combining specialized BM25 retrievers with a persisted Chroma vector store.
 - Optional cross-encoder reranking. When disabled, a TopK compressor selects the final documents.
 - Read-only SQLite tools for table discovery, schema inspection, and guarded SELECT
@@ -24,6 +24,8 @@ A LangChain/LangGraph agent dynamically chooses the appropriate source—or comb
 - Notebooks for raw data exploration, processed data analysis, and document inspection.
 
 ## Architecture
+
+<img width="1536" height="1024" alt="TheSpecialBot Architecture Infographic" src="https://github.com/user-attachments/assets/c3cd8a91-2e57-4edf-b9b6-e19b8149f94a" />
 
 ```text
 app.py                            Gradio entry point
