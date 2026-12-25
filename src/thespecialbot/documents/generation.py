@@ -250,11 +250,11 @@ def create_seasons_docs(df: pd.DataFrame) -> list:
             content += f" The club is based in {first['country']}."
 
         achievements = []
-        if pd.notna(first["national_title"]):
+        if pd.notna(first["national_title"]) and first["national_title"] == 'Y':
             achievements.append("won the national league title")
-        if pd.notna(first["national_cup"]):
+        if pd.notna(first["national_cup"]) and first["national_cup"] == 'Y':
             achievements.append("won the national cup")
-        if pd.notna(first["europese_price"]):
+        if pd.notna(first["europese_price"]) and first["europese_price"] == 'Y':
             achievements.append("won a European trophy")
         if achievements:
             content += f" During this season, the club {' and '.join(achievements)}."
@@ -265,10 +265,7 @@ def create_seasons_docs(df: pd.DataFrame) -> list:
             content += "\n\nManagers:\n"
             for manager in managers.itertuples(index=False):
                 role = "interim manager" if manager.interim else "manager"
-                content += f"{manager.coach} served as {role}."
-                if pd.notna(manager.coach_nationality):
-                    content += f" His nationality is {manager.coach_nationality}."
-                content += "\n"
+                content += f"{manager.coach} served as {role}.\n"
 
         documents.append(
             _document(
