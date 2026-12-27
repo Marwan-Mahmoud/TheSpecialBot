@@ -167,11 +167,11 @@ def create_players_docs(df: pd.DataFrame, transfer_history_map: dict) -> list:
 
         if pd.notna(market_value_in_eur):
             content += f" His market value is €{market_value_in_eur:,.0f}."
+        if pd.notna(highest_market_value_in_eur):
+            content += f" His highest recorded market value is €{highest_market_value_in_eur:,.0f}."
         content += f" His identifier is {player_id}."
         if pd.notna(current_club_id):
             content += f" His current club's identifier is {current_club_id}."
-        if pd.notna(highest_market_value_in_eur):
-            content += f" His highest recorded market value is €{highest_market_value_in_eur:,.0f}."
 
         transfers = transfer_history_map.get(player_id, [])
         if transfers:

@@ -81,8 +81,13 @@ def preprocess_transfers_df(df: pd.DataFrame) -> pd.DataFrame:
         year = int(season.split("/")[0])
         return 1900 + year if year >= 50 else 2000 + year
 
+    def format_transfer_season(season: str) -> str:
+        start_year = get_season_start_year(season)
+        return f"{start_year}/{str(start_year+1)[-2:]}"
+
     df = df[columns].copy()
     df["season_year"] = df["transfer_season"].apply(get_season_start_year)
+    df["transfer_season"] = df["transfer_season"].apply(format_transfer_season)
     df = df.sort_values(["player_id", "season_year"], ascending=[True, True])
     return df
 
@@ -154,6 +159,25 @@ def preprocess_seasons_df(
     return df
 
 
+def preprocess_trophies_df(df: pd.DataFrame) -> pd.DataFrame:
+    import re
+
+    def normalize_season(season):
+        season = str(season).strip()
+        match = re.fullmatch(r'(\d{2})/(\d{2})', season)
+        if match:
+            start, end = match.groups()
+            start_year = int(start)
+            century = "20" if start_year <= 26 else "19"
+            return f"{century}{start}/{end}"
+        else:
+            return season
+    
+    df = df.copy()
+    df["season"] = df["season"].apply(normalize_season)
+    return df
+
+
 def preprocess_games_df(df: pd.DataFrame) -> pd.DataFrame:
     columns = [
         "game_id", "competition_id", "season", "round", "date", "aggregate",
@@ -181,6 +205,7 @@ def preprocess_game_lineups_df(df: pd.DataFrame) -> pd.DataFrame:
         by=["game_id", "club_id", "type", "number"],
         ascending=[True, True, True, True],
     )
+    df = df.drop_duplicates(subset=['game_id', 'player_id'], keep='first')
     return df
 
 
@@ -207,6 +232,7 @@ def preprocess_game_events_df(df: pd.DataFrame) -> pd.DataFrame:
     df["description"] = df["description"].astype(str)
     df["player_in_id"] = df["player_in_id"].astype("Int64")
     df["player_assist_id"] = df["player_assist_id"].astype("Int64")
+    df = df.drop_duplicates(subset=['game_id', 'minute', 'player_id', 'type', 'description'], keep='first')
     return df
 
 
