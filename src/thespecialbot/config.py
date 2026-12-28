@@ -7,7 +7,7 @@ Sensitive values are read from environment variables (optionally populated by
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping
 
@@ -66,7 +66,7 @@ class Settings:
     langsmith_project: str
     langsmith_endpoint: str
 
-    # Optional prepared-artifact source for hosted deployments. The repository
+    # Optional prepared-artifact source for hosted deployments.
     # Expected repository layout:
         # data/working/football.db
         # data/working/documents/*.jsonl
@@ -78,17 +78,27 @@ class Settings:
     use_reranker: bool
     top_k: int
     embedding_model: str = "BAAI/bge-base-en-v1.5"
-    embedding_query_instruction: str = (
-        "Represent this sentence for searching relevant passages: "
-    )
+    embedding_query_instruction: str = "Represent this sentence for searching relevant passages: "
     chroma_collection_name: str = "football_events"
     chroma_similarity_metric: str = "cosine"
-    chroma_k: int = 20
+    chroma_k: int = 30
     reranker_model: str = "BAAI/bge-reranker-v2-m3"
-    bm25_people_k: int = 10
-    bm25_teams_k: int = 3
-    bm25_games_k: int = 12
-    bm25_competitions_history_k: int = 5
+    bm25_people_k: int = 15
+    bm25_teams_k: int = 5
+    bm25_games_k: int = 15
+    bm25_competitions_history_k: int = 15
+    bm25_people_params: dict[str, float] = field(
+        default_factory=lambda: {"k1": 1.5, "b": 0.2}
+    )
+    bm25_teams_params: dict[str, float] = field(
+        default_factory=lambda: {"k1": 1.5, "b": 0.2}
+    )
+    bm25_games_params: dict[str, float] = field(
+        default_factory=lambda: {"k1": 1.5, "b": 0.2}
+    )
+    bm25_competitions_history_params: dict[str, float] = field(
+        default_factory=lambda: {"k1": 1.5, "b": 0.2}
+    )
     ensemble_weights: tuple[float, ...] = (0.25, 0.25, 0.15, 0.10, 0.25)
     ensemble_c: int = 60
     embedding_batch_size: int = 128

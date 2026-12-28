@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """Run the explicit data preparation pipeline and build all runtime artifacts."""
 
 from __future__ import annotations

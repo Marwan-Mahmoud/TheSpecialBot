@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """Download original football datasets used for data preparation."""
 
 from __future__ import annotations

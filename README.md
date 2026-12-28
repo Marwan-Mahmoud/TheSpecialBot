@@ -32,6 +32,7 @@ app.py                            Gradio entry point
 scripts/
   download_data.py                Download raw inputs only
   prepare_data.py                 Preprocess + documents + SQLite + Chroma
+  evaluate_retrieval.py           Retrieval benchmark (quality metrics + latency)
 src/thespecialbot/
   config.py                       Environment configuration and defaults
   application.py                  Runtime application construction
@@ -113,7 +114,7 @@ and then install the local package with `pip install -e .`.
 | `LANGSMITH_API_KEY` | Required only when tracing is enabled. |
 | `LANGSMITH_PROJECT` | `thespecialbot` |
 | `LANGSMITH_ENDPOINT` | `https://eu.api.smith.langchain.com` |
-| `USE_RERANKER` | `true`; `false` selects the TopK compressor. |
+| `USE_RERANKER` | `true`; `false` selects the TopK compressor. See [Retrieval evaluation](#retrieval-evaluation) for the quality/latency trade-off. |
 | `TOP_K` | `10` documents after compression. |
 | `SQL_MAX_EXECUTION_TIME` | `5` seconds. |
 | `SQL_MAX_ROWS` | `100` rows. |
@@ -208,6 +209,129 @@ Conversation history is stored in an in-memory LangGraph checkpointer and isolat
 unique Gradio session thread ID. It is short-term only: history is lost when the process
 restarts. The Clear button starts a fresh conversation thread.
 
+## Retrieval evaluation
+
+The quality of every answer that uses the knowledge base depends on what the retriever
+returns. To make design choices based on evidence instead of intuition, the repository
+includes a benchmark that compares four retrieval configurations on the same queries.
+
+### What is evaluated
+
+| Configuration | Description |
+|---|---|
+| **BM25** | Lexical (keyword) retrieval using the specialized BM25 retrievers. |
+| **Vector** | Semantic retrieval from the persisted Chroma collection. |
+| **Ensemble** | BM25 and vector retrieval combined into one ranked list. |
+| **Ensemble + Reranker** | The ensemble's candidates re-scored by a cross-encoder reranker. |
+
+### Method
+
+`scripts/evaluate_retrieval.py` evaluates each configuration against **35 manually annotated
+football queries** with graded relevance (2 = directly relevant, 1 = partially relevant):
+
+```bash
+python scripts/evaluate_retrieval.py
+```
+
+Metrics are reported at k = 5, 10, and 15. Pass `--output results.csv` to save the full-precision
+comparison table. Latencies are measured in seconds and depend on the runtime hardware.
+
+
+| Metric | What it measures |
+|---|---|
+| Precision@k | Share of the top-k results that are relevant. |
+| Recall@k | Share of all relevant documents found in the top-k. |
+| Hit rate@k | Share of queries with at least one relevant document in the top-k. |
+| MRR@k | Average of 1 / rank of the first relevant document (rewards putting a relevant result first). |
+| nDCG@k | Ranking quality using graded relevance; rewards placing the most relevant documents highest. |
+| MAP@k | Mean average precision across queries; rewards ranking all relevant documents early. |
+
+### Results
+
+**k = 5**
+
+| Retriever | Precision@5 | Recall@5 | Hit rate@5 | MRR@5 | nDCG@5 | MAP@5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BM25 | 0.171 | 0.457 | 0.714 | 0.407 | 0.375 | 0.294 |
+| Vector | 0.206 | 0.471 | 0.600 | 0.530 | 0.500 | 0.450 |
+| Ensemble | 0.274 | 0.648 | 0.771 | 0.616 | 0.618 | 0.559 |
+| Ensemble + Reranker | 0.349 | 0.854 | 0.914 | 0.825 | 0.835 | 0.815 |
+
+**k = 10**
+
+| Retriever | Precision@10 | Recall@10 | Hit rate@10 | MRR@10 | nDCG@10 | MAP@10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BM25 | 0.120 | 0.587 | 0.771 | 0.414 | 0.407 | 0.303 |
+| Vector | 0.137 | 0.529 | 0.629 | 0.533 | 0.506 | 0.449 |
+| Ensemble | 0.177 | 0.748 | 0.829 | 0.624 | 0.637 | 0.566 |
+| Ensemble + Reranker | 0.211 | 0.882 | 0.943 | 0.828 | 0.843 | 0.816 |
+
+**k = 15**
+
+| Retriever | Precision@15 | Recall@15 | Hit rate@15 | MRR@15 | nDCG@15 | MAP@15 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BM25 | 0.110 | 0.677 | 0.771 | 0.414 | 0.437 | 0.321 |
+| Vector | 0.105 | 0.605 | 0.686 | 0.538 | 0.522 | 0.449 |
+| Ensemble | 0.137 | 0.812 | 0.886 | 0.628 | 0.652 | 0.568 |
+| Ensemble + Reranker | 0.164 | 0.909 | 0.943 | 0.828 | 0.848 | 0.816 |
+
+**Latency**
+
+| Retriever | Avg latency (s) | P95 latency (s) |
+| --- | ---: | ---: |
+| BM25 | 1.227 | 2.006 |
+| Vector | 0.018 | 0.024 |
+| Ensemble | 1.296 | 2.096 |
+| Ensemble + Reranker | 16.278 | 24.461 |
+
+### Key insights
+
+1. **Lexical and semantic retrieval are complementary.** At k = 10, BM25 finds more relevant
+   documents (hit rate 0.771 vs 0.629, recall 0.587 vs 0.529), which fits a domain full of exact
+   names such as players, clubs, and competitions. The vector retriever ranks results better
+   (MRR 0.533 vs 0.414, nDCG 0.506 vs 0.407). Combining them beats both: the ensemble reaches
+   recall 0.748, hit rate 0.829, and nDCG 0.637, which is 26% higher nDCG than the best single retriever.
+
+2. **Reranking gives the largest quality gain.** Adding the cross-encoder reranker raises nDCG@10
+   from 0.637 to 0.843 (+32%), MRR@10 from 0.624 to 0.828 (+33%), recall@10 from 0.748 to 0.882,
+   and hit rate@10 from 0.829 to 0.943. Compared with the best single retriever (vector, nDCG@10 0.506),
+   nDCG improves by 67%.
+
+3. **Reranked results need less context.** The reranked top 5 outperforms the un-reranked ensemble's
+   top 15 on recall (0.854 vs 0.812) and hit rate (0.914 vs 0.886). Reranking is mostly an ordering
+   improvement: relevant documents move to the top, so the LLM can receive fewer, cleaner documents.
+
+4. **Gains plateau around k = 10.** For the reranked ensemble, MRR (0.828) and hit rate (0.943) are
+   identical at k = 10 and k = 15, and recall rises by only 0.027. The default `TOP_K=10` sits at that
+   plateau. Using k = 5 would give up about 3 points of hit rate and recall in exchange for a shorter prompt.
+
+5. **Reranking is expensive.** It raises average latency from 1.3 s to 16.3 s (about 12.6x the ensemble)
+   and P95 latency to 24.5 s.
+
+6. **Precision is naturally low and falls as k grows.** Each query has a limited number of relevant
+   documents among 150,000+, so precision@k shrinks as more results are retrieved while recall rises.
+   Read precision together with recall, MRR, and nDCG rather than on its own.
+
+### Trade-offs at a glance
+
+| Configuration | nDCG@10 | Avg latency | Best for |
+|---|---:|---:|---|
+| Vector | 0.506 | 0.018 s | Lowest latency; weaker on exact names and terms. |
+| BM25 | 0.407 | 1.227 s | Not recommended on its own. |
+| Ensemble | 0.637 | 1.296 s | Balanced option when response time matters. |
+| Ensemble + Reranker | 0.843 | 16.278 s | Highest quality; the default (`USE_RERANKER=true`). |
+
+### Conclusion
+
+Hybrid retrieval with cross-encoder reranking is the best configuration on every quality metric and at
+every cutoff. Hybrid retrieval alone improves nDCG@10 by 26% over the best single retriever, and reranking
+adds another 32% on top of that, reaching a hit rate of 94% at k = 10. The price is latency: reranking adds
+roughly 15 seconds per retrieval on the evaluation hardware.
+
+The project therefore keeps reranking on by default, since answer accuracy matters most for a factual
+football assistant, and exposes `USE_RERANKER=false` for latency-sensitive use. `TOP_K=10` is a good
+default because the benefit of retrieving more documents levels off there.
+
 ## Data sources, attribution, and coverage
 
 Source data is obtained from:
@@ -233,6 +357,8 @@ coverage limitations when relevant.
 
 - BM25 indexes are reconstructed in memory from JSONL documents at each application
   startup; only Chroma is persisted.
+- Cross-encoder reranking improves retrieval quality but adds noticeable latency (about 15 s on average
+  on the evaluation hardware). Set `USE_RERANKER=false` for faster responses.
 - Conversation memory is in-process only and is not shared across restarts or replicas.
 - The project does not normalize every club/player alias or fill every historical data gap.
 - Retrieval quality and answer completeness depend on the coverage and consistency of the underlying datasets.

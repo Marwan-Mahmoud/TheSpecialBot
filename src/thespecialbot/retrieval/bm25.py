@@ -35,17 +35,27 @@ def create_bm25_retrievers(document_groups: dict[str, list], settings: Settings)
 
     return {
         "people": BM25Retriever.from_documents(
-            people_docs, k=settings.bm25_people_k, preprocess_func=tokenize
+            people_docs,
+            k=settings.bm25_people_k,
+            preprocess_func=tokenize,
+            bm25_params=settings.bm25_people_params
         ),
         "teams": BM25Retriever.from_documents(
-            teams_docs, k=settings.bm25_teams_k, preprocess_func=tokenize
+            teams_docs,
+            k=settings.bm25_teams_k,
+            preprocess_func=tokenize,
+            bm25_params=settings.bm25_teams_params
         ),
         "games": BM25Retriever.from_documents(
-            games_docs, k=settings.bm25_games_k, preprocess_func=tokenize
+            games_docs,
+            k=settings.bm25_games_k,
+            preprocess_func=tokenize,
+            bm25_params=settings.bm25_games_params
         ),
         "competitions_history": BM25Retriever.from_documents(
             competitions_history_docs,
             k=settings.bm25_competitions_history_k,
             preprocess_func=tokenize,
+            bm25_params=settings.bm25_competitions_history_params
         ),
     }
