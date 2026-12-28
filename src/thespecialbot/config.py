@@ -99,7 +99,7 @@ class Settings:
     bm25_competitions_history_params: dict[str, float] = field(
         default_factory=lambda: {"k1": 1.5, "b": 0.2}
     )
-    ensemble_weights: tuple[float, ...] = (0.25, 0.25, 0.15, 0.10, 0.25)
+    ensemble_weights: tuple[float, ...] = (0.2, 0.2, 0.2, 0.2, 0.2)
     ensemble_c: int = 60
     embedding_batch_size: int = 128
 
